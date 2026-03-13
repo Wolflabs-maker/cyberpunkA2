@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WOLFSTATION | Cyberpunk 2077 (A2)</title>
+    <!-- Tailwind CSS with "Cyberpunk HUD" Palette Configured -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'cyber-bg': '#0d0d0d', /* Dark textured background */
+                        'cyber-surface': '#1a1a1a',
+                        'cyber-surface-hover': '#262626',
+                        'cyber-yellow': '#fce300', /* Classic Cyberpunk Yellow */
+                        'cyber-yellow-hover': '#d4bf00',
+                        'cyber-cyan': '#00f0ff', /* Neon Cyan */
+                        'cyber-red': '#ff003c', /* Corpo/Alert Red */
+                        'cyber-text-base': '#a3a3a3',
+                        'cyber-text-highlight': '#ffffff'
+                    },
+                    fontFamily: {
+                        'sans': ['Montserrat', 'sans-serif'],
+                        'mono': ['Space Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --cyber-bg: #0d0d0d;
+            --cyber-surface: #1a1a1a;
+            --cyber-surface-hover: #262626;
+            --cyber-yellow: #fce300;
+            --cyber-cyan: #00f0ff;
+            --cyber-red: #ff003c;
+            --cyber-text: #a3a3a3;
+            --cyber-highlight: #ffffff;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--cyber-bg);
+            color: var(--cyber-text);
+            margin: 0;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            /* Subtle CRT Scanline effect */
+            background-image: linear-gradient(rgba(252, 227, 0, 0.02) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(252, 227, 0, 0.02) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* Main Structure */
+        .app-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            height: calc(100vh - 90px);
+        }
+
+        .sidebar {
+            width: 250px;
+            background-color: rgba(13, 13, 13, 0.95);
+            border-right: 1px solid rgba(252, 227, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 16px;
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .main-view {
+            flex: 1;
+            background: linear-gradient(180deg, #141414 0%, #0d0d0d 100%);
+            border-radius: 0px; /* Sharp Cyberpunk aesthetics */
+            margin: 12px 12px 0 0;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.8), 0 0 20px rgba(252, 227, 0, 0.05);
+            border: 1px solid rgba(252, 227, 0, 0.15);
+        }
+
+        .player-bar {
+            height: 90px;
+            background-color: var(--cyber-surface);
+            border-top: 2px solid var(--cyber-yellow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            z-index: 50;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.8);
+        }
+        
+        /* Navigation (HUD Style) */
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px;
+            color: var(--cyber-text);
+            font-weight: 700;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+        }
+        .nav-item:hover { color: var(--cyber-yellow); background: rgba(252, 227, 0, 0.05); }
+        .nav-item.active { 
+            color: var(--cyber-bg); 
+            background: var(--cyber-yellow); 
+            border-left: 3px solid var(--cyber-cyan); 
+            box-shadow: 0 0 10px rgba(252, 227, 0, 0.5);
+        }
+
+        /* Glowing Play Button */
+        .play-btn-large {
+            width: 60px;
+            height: 60px;
+            background: var(--cyber-yellow);
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(252, 227, 0, 0.4);
+            border: 2px solid var(--cyber-cyan);
+            clip-path: polygon(10% 0, 100% 0, 100% 90%, 90% 100%, 0 100%, 0 10%);
+        }
+        .play-btn-large:hover { background: var(--cyber-cyan); border-color: var(--cyber-yellow); transform: scale(1.05); box-shadow: 0 0 30px rgba(0, 240, 255, 0.7); }
+
+        /* Tech Confirm Button */
+        .btn-confirm-glow {
+            background-color: rgba(252, 227, 0, 0.1);
+            color: var(--cyber-yellow);
+            font-weight: 900;
+            padding: 16px 40px;
+            text-transform: uppercase;
+            font-size: 16px;
+            letter-spacing: 3px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(252, 227, 0, 0.1);
+            border: 2px solid var(--cyber-yellow);
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Space Mono', monospace;
+            clip-path: polygon(0 0, 100% 0, 100% 70%, 95% 100%, 0 100%);
+        }
+        .btn-confirm-glow::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(252, 227, 0, 0.4), transparent);
+            transition: all 0.5s ease;
+        }
+        .btn-confirm-glow:hover::before { left: 100%; }
+        .btn-confirm-glow:hover {
+            background-color: var(--cyber-yellow);
+            color: #000;
+            box-shadow: 0 0 30px rgba(252, 227, 0, 0.6);
+            transform: translateY(-2px);
+        }
+        .btn-confirm-glow:disabled {
+            border-color: #333; color: #666; background-color: transparent; box-shadow: none; transform: none; cursor: not-allowed;
+        }
+        
+        @keyframes pulse-yellow-glow {
+            0% { box-shadow: 0 0 10px rgba(252, 227, 0, 0.2); }
+            50% { box-shadow: 0 0 25px rgba(252, 227, 0, 0.6); }
+            100% { box-shadow: 0 0 10px rgba(252, 227, 0, 0.2); }
+        }
+        .animate-pulse-yellow-glow { animation: pulse-yellow-glow 2s infinite ease-in-out; }
+
+        /* Absolute Success Class */
+        .bg-success-glow {
+            background-color: var(--cyber-cyan) !important; 
+            color: black !important;
+            border-color: var(--cyber-cyan) !important;
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.6) !important;
+            transition: all 0.3s ease !important;
+        }
+        .bg-success-glow p, .bg-success-glow span, .bg-success-glow div, .bg-success-glow i, .bg-success-glow h3 { 
+            color: black !important; text-shadow: none !important;
+        }
+
+        /* Error Class */
+        .bg-error-glow {
+            background-color: var(--cyber-red) !important;
+            color: white !important;
+            border-color: var(--cyber-red) !important;
+            box-shadow: 0 0 30px rgba(255, 0, 60, 0.6) !important;
+        }
+
+        /* Dialogue/Lore Visual Elements */
+        .dialogue-line {
+            font-size: 2rem;
+            font-weight: 700;
+            line-height: 1.4;
+            letter-spacing: 0.02em;
+            transition: all 0.3s ease;
+            cursor: default;
+            font-family: 'Space Mono', monospace;
+        }
+        @media (max-width: 768px) { .dialogue-line { font-size: 1.4rem; } }
+        
+        .dialogue-inactive { color: rgba(255, 255, 255, 0.2); }
+        .dialogue-active { color: var(--cyber-highlight); text-shadow: 0 0 10px rgba(255, 255, 255, 0.3); }
+        
+        .dialogue-blank {
+            display: inline-block;
+            min-width: 140px;
+            border-bottom: 3px solid var(--cyber-yellow);
+            color: var(--cyber-yellow);
+            text-align: center;
+            padding: 0 10px;
+            margin: 0 8px;
+            transition: all 0.3s;
+            background: rgba(252, 227, 0, 0.1);
+        }
+        .dialogue-blank.filled {
+            border-bottom-color: var(--cyber-yellow);
+            text-shadow: 0 0 15px rgba(252, 227, 0, 0.8);
+            background: transparent;
+        }
+
+        /* Option Pills Style */
+        .option-pill {
+            background: rgba(26, 26, 26, 0.8);
+            border: 1px solid rgba(252, 227, 0, 0.4);
+            color: var(--cyber-yellow);
+            padding: 14px 32px;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Space Mono', monospace;
+            text-transform: uppercase;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        }
+        .option-pill:hover {
+            background: rgba(252, 227, 0, 0.2);
+            box-shadow: 0 0 15px rgba(252, 227, 0, 0.3);
+        }
+        .option-pill.selected {
+            background: var(--cyber-yellow);
+            color: black;
+            border-color: var(--cyber-yellow);
+            box-shadow: 0 0 20px rgba(252, 227, 0, 0.6);
+        }
+
+        /* Hide scrollbar for tabs */
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Immersive View for Missions */
+        .immersive-view {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 90px;
+            background: rgba(13, 13, 13, 0.98);
+            backdrop-filter: blur(20px);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            transform: translateY(100%);
+            transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+            border-top: 3px solid var(--cyber-cyan);
+        }
+        .immersive-view.active { transform: translateY(0); }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--cyber-bg); }
+        ::-webkit-scrollbar-thumb { background: rgba(252, 227, 0, 0.3); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--cyber-yellow); }
+
+        /* HUD Progress Bar */
+        .progress-bar { width: 100%; height: 6px; background: rgba(255,255,255,0.1); cursor: pointer; position: relative; border: 1px solid rgba(252, 227, 0, 0.3); }
+        .progress-fill { height: 100%; background: var(--cyber-yellow); width: 0%; transition: width 0.1s linear; box-shadow: 0 0 10px var(--cyber-yellow); }
+        
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Glitch Effect on Card Hover */
+        .quest-card:hover .quest-icon {
+            animation: glitch 0.3s cubic-bezier(.25, .46, .45, .94) both infinite;
+            color: var(--cyber-yellow);
+        }
+        @keyframes glitch {
+            0% { transform: translate(0) }
+            20% { transform: translate(-2px, 2px); color: var(--cyber-cyan); }
+            40% { transform: translate(-2px, -2px); color: var(--cyber-red); }
+            60% { transform: translate(2px, 2px); color: var(--cyber-yellow); }
+            80% { transform: translate(2px, -2px); color: var(--cyber-cyan); }
+            100% { transform: translate(0) }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MAIN CONTAINER -->
+    <div class="app-container">
+        <!-- SIDEBAR (HUD Menu) -->
+        <nav class="sidebar">
+            <div class="mb-10 px-2 text-white flex items-center gap-3">
+                <div class="w-10 h-10 bg-cyber-yellow flex items-center justify-center text-black font-black text-xl shadow-[0_0_15px_rgba(252,227,0,0.5)] clip-path: polygon(0 0, 100% 0, 100% 80%, 80% 100%, 0 100%);">
+                    <span>W</span>
+                </div>
+                <span class="text-2xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-cyber-yellow to-cyber-cyan">STATION</span>
+            </div>
+            <ul class="space-y-2">
+                <li class="nav-item active"><i class="fa-solid fa-microchip text-lg w-6 text-center"></i> Main Dashboard</li>
+                <li class="nav-item"><i class="fa-solid fa-trophy text-lg w-6 text-center"></i> Achievements</li>
+                <li class="nav-item"><i class="fa-solid fa-database text-lg w-6 text-center"></i> Save Data</li>
+            </ul>
+            <div class="mt-8 pt-6 border-t border-cyber-surface-hover">
+                <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-cyber-cyan mb-4 px-2">Active Campaigns</p>
+                <ul class="space-y-4 px-2 text-sm font-semibold text-slate-400">
+                    <li class="text-white cursor-pointer transition flex items-center gap-2"><div class="w-2 h-2 bg-cyber-yellow shadow-[0_0_8px_#fce300]"></div> A2 - Cyberpunk 2077</li>
+                    <li class="hover:text-white cursor-pointer transition flex items-center gap-2"><div class="w-2 h-2 bg-slate-600"></div> B1 - Expedition 33</li>
+                    <li class="hover:text-white cursor-pointer transition flex items-center gap-2"><div class="w-2 h-2 bg-slate-600"></div> B2 - The Last of Us</li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- MAIN AREA -->
+        <main class="main-view" id="main-dashboard">
+            <!-- Header (Game Cover Style) -->
+            <div class="p-8 pt-16 flex flex-col md:flex-row items-end gap-8 bg-gradient-to-t from-cyber-bg to-transparent border-b border-cyber-surface-hover">
+                <div class="w-48 h-64 md:w-56 md:h-72 shadow-[0_20px_50px_rgba(252,227,0,0.15)] flex-shrink-0 group relative overflow-hidden bg-slate-900 border-2 border-cyber-yellow">
+                    <!-- Game Cover Image -->
+                    <div class="w-full h-full flex flex-col items-center justify-center text-center p-4 bg-cover bg-center bg-blend-overlay bg-slate-900/40 transition-transform duration-700 group-hover:scale-105" style="background-image: url('https://images.unsplash.com/photo-1605806616949-1e87b487cb2a?auto=format&fit=crop&w=600&q=80');">
+                        <span class="text-[10px] font-bold text-black tracking-[0.3em] mb-2 uppercase drop-shadow-md border border-black px-2 py-1 bg-cyber-yellow">WOLFSTATION</span>
+                        <h2 class="text-3xl font-black text-white uppercase tracking-tighter shadow-black drop-shadow-lg leading-tight mt-2">CYBERPUNK<br><span class="text-cyber-cyan font-mono text-xl">2077</span></h2>
+                    </div>
+                    <div class="absolute inset-0 bg-cyber-red/10 mix-blend-overlay pointer-events-none"></div>
+                    <div class="absolute bottom-0 w-full h-1/2 bg-gradient-to-t from-black to-transparent flex items-end justify-center pb-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span class="text-cyber-yellow font-mono text-xs font-bold tracking-widest uppercase animate-pulse">Initiate Link</span>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-3 pb-2 w-full">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-mono font-bold tracking-[0.2em] uppercase text-cyber-yellow"><i class="fa-solid fa-crosshairs mr-2"></i> Main Quest • Level A2</span>
+                        <span class="text-xs font-mono text-cyber-cyan">v2.1.0 - Online</span>
+                    </div>
+                    <h1 class="text-5xl md:text-7xl font-black tracking-tighter text-white mb-2 leading-none uppercase" style="text-shadow: 3px 3px 0px rgba(255, 0, 60, 0.5);">Night City</h1>
+                    <div class="flex items-center gap-4 text-sm font-bold flex-wrap bg-cyber-surface/80 p-3 border-l-4 border-cyber-cyan w-max">
+                        <span class="text-white"><i class="fa-solid fa-city text-cyber-yellow mr-2"></i>Lore: Survival and Optimization</span>
+                        <span class="text-cyber-surface-hover">|</span>
+                        <span class="text-cyber-cyan"><i class="fa-solid fa-bolt mr-2"></i>Grammar: Comparative Adjectives</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="px-8 mt-8">
+                <div class="bg-cyber-surface border-l-4 border-cyber-yellow p-6 shadow-lg shadow-black/50 relative overflow-hidden">
+                    <div class="absolute right-0 top-0 text-9xl text-white/5 font-mono pointer-events-none transform translate-x-1/4 -translate-y-1/4">A2</div>
+                    <p class="text-lg md:text-xl text-slate-300 leading-relaxed font-medium relative z-10">
+                        <span class="text-cyber-yellow font-bold">MISSION BRIEFING:</span> Welcome to Night City, where everyone tries to be the ultimate version of themselves. 
+                        In this 25-mission campaign, you will master <span class="text-white font-bold underline decoration-cyber-cyan">Comparative Adjectives</span> (better, faster, stronger) to upgrade your gear, analyze threats, and build your cybernetic future.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Action Bar -->
+            <div class="px-8 py-8 flex items-center gap-6">
+                <div class="play-btn-large" onclick="startCampaign()">
+                    <i class="fa-solid fa-play ml-1 text-black"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-white font-bold uppercase tracking-wider text-sm">Initiate Campaign</span>
+                    <span class="text-cyber-text font-mono text-xs">Estimated completion: 50 mins</span>
+                </div>
+            </div>
+
+            <!-- CATEGORY TABS (Quest Log) -->
+            <div class="px-8 mt-2 border-b border-cyber-surface-hover">
+                <div class="flex gap-4 overflow-x-auto pb-4 scrollbar-hide" id="tabs-container">
+                    <!-- Tabs Injected via JS -->
+                </div>
+            </div>
+
+            <!-- MISSION GRID -->
+            <div class="px-8 pb-24 pt-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="missions-container">
+                    <!-- Cards Injected via JS -->
+                </div>
+            </div>
+        </main>
+
+        <!-- IMMERSIVE MISSION VIEW -->
+        <div class="immersive-view" id="mission-view">
+            <header class="p-6 flex justify-between items-center bg-cyber-surface/90 border-b border-cyber-yellow/40 shadow-lg">
+                <div class="flex items-center gap-5">
+                    <div class="w-14 h-14 bg-cyber-bg border border-cyber-yellow flex items-center justify-center shadow-[0_0_15px_rgba(252,227,0,0.2)]" id="ex-icon-container">
+                        <i class="fa-solid fa-terminal text-cyber-yellow text-2xl" id="ex-header-icon"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-mono font-bold tracking-[0.2em] text-cyber-yellow mb-1" id="ex-subtitle">MODULE TYPE</p>
+                        <h2 class="text-2xl font-bold text-white tracking-wide uppercase" id="ex-title">Mission Title</h2>
+                    </div>
+                </div>
+                <button onclick="abortMission()" class="flex items-center gap-2 px-4 py-2 border border-cyber-red text-cyber-red hover:bg-cyber-red hover:text-white transition uppercase font-bold text-sm tracking-wider font-mono">
+                    <i class="fa-solid fa-power-off"></i> Abort
+                </button>
+            </header>
+
+            <div class="flex-grow flex flex-col p-8 pb-32 overflow-y-auto relative" id="mission-content" style="background: radial-gradient(circle at center, rgba(252,227,0,0.03) 0%, transparent 70%);">
+                <!-- Content Injected via JS -->
+            </div>
+
+            <!-- HUD Feedback Bar -->
+            <div id="feedback-bar" class="absolute bottom-10 left-1/2 transform -translate-x-1/2 w-[90%] max-w-4xl py-4 z-50 flex items-center justify-between px-8 transition-all duration-400 ease-out border-2 opacity-0 translate-y-12 pointer-events-none bg-cyber-bg font-mono">
+                <!-- Feedback Injected -->
+            </div>
+        </div>
+    </div>
+
+    <!-- BOTTOM HUD (Replaces Player) -->
+    <div class="player-bar font-mono text-sm">
+        <div class="flex items-center gap-4 w-1/3">
+            <div class="w-12 h-12 border border-cyber-cyan flex items-center justify-center text-cyber-cyan bg-cyber-cyan/10">
+                <i class="fa-solid fa-robot text-2xl"></i>
+            </div>
+            <div class="flex flex-col">
+                <span class="font-bold text-white tracking-wider">CYBERPUNK 2077</span>
+                <span class="text-[10px] text-cyber-yellow uppercase">Active Mercenary</span>
+            </div>
+        </div>
+
+        <div class="flex flex-col items-center justify-center w-1/3 gap-3">
+            <div class="flex items-center gap-6 text-cyber-text">
+                <span class="text-xs">LEVEL A2</span>
+                <i class="fa-solid fa-backward-step hover:text-white cursor-pointer transition"></i>
+                <div class="w-10 h-10 border-2 border-cyber-yellow text-cyber-yellow flex items-center justify-center cursor-pointer hover:bg-cyber-yellow hover:text-black transition" onclick="toggleGlobalPlay()">
+                    <i class="fa-solid fa-play ml-0.5" id="global-play-icon"></i>
+                </div>
+                <i class="fa-solid fa-forward-step hover:text-white cursor-pointer transition"></i>
+                <span class="text-xs text-cyber-cyan font-bold">LORE</span>
+            </div>
+            <div class="flex items-center gap-3 w-full max-w-md text-xs text-cyber-yellow">
+                <span id="player-time-current">00:00</span>
+                <div class="progress-bar group">
+                    <div class="progress-fill group-hover:bg-white" id="player-progress"></div>
+                </div>
+                <span>50:00</span>
+            </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-5 w-1/3 text-cyber-yellow">
+            <i class="fa-solid fa-satellite-dish cursor-pointer transition hover:text-white" title="Comms Link"></i>
+            <i class="fa-solid fa-gear hover:text-white cursor-pointer transition"></i>
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-volume-high"></i>
+                <div class="w-20 h-1 bg-cyber-surface-hover cursor-pointer"><div class="w-3/4 h-full bg-cyber-yellow"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS CODE / MISSION LOGIC -->
+    <script>
+        // Define the 5 Quests (Categories) based on Comparatives and Cyberpunk Lore A2
+        const categories = [
+            { id: 1, name: 'Quest I: Welcome to Night City', icon: 'fa-city' },
+            { id: 2, name: 'Quest II: Core Mechanics', icon: 'fa-microchip' },
+            { id: 3, name: 'Quest III: Advanced Tech', icon: 'fa-vr-cardboard' },
+            { id: 4, name: 'Quest IV: Encounters', icon: 'fa-crosshairs' },
+            { id: 5, name: 'Quest V: Ultimate Version', icon: 'fa-user-ninja' }
+        ];
+
+        let currentCategory = 1;
+
+        // Array with 25 Level A2 Missions (Cyberpunk 2077 - Comparatives: -er, more, irregulars)
+        const modules = [
+            // ACT 1: Welcome to Night City (Intro/Lore)
+            { act: 1, id: 'm-1', title: 'The Promise', desc: 'Read the trailer dialogue and decrypt the missing word.', tag: 'Lore Terminal', icon: 'fa-book-open', type: 'dialogue', lines: [ { text: "In Night City, you can become stronger, faster, ____.", active: true, target: "better" }, { text: "But at what cost?", active: false } ], options: ["better", "good", "best", "well"] },
+            { act: 1, id: 'm-2', title: 'Data Scan: Revival', desc: 'Identify the meaning of this lore word.', tag: 'Lexicon Scan', icon: 'fa-magnifying-glass', type: 'vocab', question: "What does 'revival' mean?", options: [ { text: "Bringing something back to life or popularity.", correct: true }, { text: "A dangerous machine.", correct: false }, { text: "A fast car.", correct: false } ] },
+            { act: 1, id: 'm-3', title: 'Grammar Hack: The City', desc: 'Apply a basic comparative.', tag: 'System Override', icon: 'fa-code', type: 'grammar', question: "Complete: 'Night City is ____ than my hometown.'", options: [ { text: "bigger", correct: true }, { text: "big", correct: false }, { text: "more big", correct: false } ] },
+            { act: 1, id: 'm-4', title: 'Street Cred', desc: 'Speak your intentions.', tag: 'Comms Link', icon: 'fa-satellite-dish', type: 'arena', prompt: "If you lived in Night City, what would you do first?", director: "Use conditional logic to state your plan.", starters: [ "If I lived in Night City, I would explore...", "I think I would buy...", "I would try to be..." ] },
+            { act: 1, id: 'm-5', title: 'High Stakes', desc: 'Complete the objective brief.', tag: 'Lore Terminal', icon: 'fa-file-code', type: 'dialogue', lines: [ {text: "This is the major leagues now.", active: false}, {text: "The stakes are ____ than ever.", active: true, target: "higher"} ], options: ["higher", "high", "highest", "tall"] },
+
+            // ACT 2: Core Mechanics (Comparatives - Short & Irregular)
+            { act: 2, id: 'm-6', title: 'Short Adjectives', desc: 'Understand the primary rule (-er).', tag: 'System Override', icon: 'fa-server', type: 'grammar', question: "What is the correct comparative form of 'fast'?", options: [ {text: "faster", correct: true}, {text: "more fast", correct: false}, {text: "fastest", correct: false} ] },
+            { act: 2, id: 'm-7', title: 'Irregular Form: Good', desc: 'Hack the irregular grammar file.', tag: 'System Override', icon: 'fa-shield', type: 'grammar', question: "What is the comparative form of the word 'good'?", options: [ {text: "better", correct: true}, {text: "gooder", correct: false}, {text: "more good", correct: false} ] },
+            { act: 2, id: 'm-8', title: 'Data Scan: Unprecedented', desc: 'Analyze advanced vocabulary.', tag: 'Lexicon Scan', icon: 'fa-brain', type: 'vocab', question: "If something is 'unprecedented', it means...", options: [ {text: "It has never been done or known before.", correct: true}, {text: "It is very predictable.", correct: false}, {text: "It is a type of weapon.", correct: false} ] },
+            { act: 2, id: 'm-9', title: 'Game Comparison', desc: 'Use comparatives in a real context.', tag: 'Comms Link', icon: 'fa-headset', type: 'arena', prompt: "Compare two video games you have played.", director: "Use comparative adjectives like 'better', 'faster', or 'harder'.", starters: [ "Game A is harder than Game B.", "I think this game is better because...", "The graphics are cleaner in..." ] },
+            { act: 2, id: 'm-10', title: 'Cyberware Install', desc: 'Complete the Ripperdoc dialogue.', tag: 'Lore Terminal', icon: 'fa-comment-dots', type: 'dialogue', lines: [ {text: "This new tech is expensive.", active: false}, {text: "But it makes you ____.", active: true, target: "stronger"} ], options: ["stronger", "strong", "more strong", "strongest"] },
+
+            // ACT 3: Advanced Tech (Comparatives - Long Adjectives)
+            { act: 3, id: 'm-11', title: 'Long Adjectives', desc: 'Understand the rule for long words.', tag: 'System Override', icon: 'fa-code-branch', type: 'grammar', question: "What is the comparative form of 'dangerous'?", options: [ {text: "more dangerous", correct: true}, {text: "dangerouser", correct: false}, {text: "most dangerous", correct: false} ] },
+            { act: 3, id: 'm-12', title: 'Economic Analysis', desc: 'Compare prices of gear.', tag: 'System Override', icon: 'fa-coins', type: 'grammar', question: "Complete: 'This weapon is ____ expensive than that one.'", options: [ {text: "more", correct: true}, {text: "much", correct: false}, {text: "-er", correct: false} ] },
+            { act: 3, id: 'm-13', title: 'Power Levels', desc: 'Decrypt the scanner data.', tag: 'Lore Terminal', icon: 'fa-bolt', type: 'dialogue', lines: [ {text: "Warning: Enemy detected.", active: false}, {text: "Their cyberware is ____ powerful.", active: true, target: "more"} ], options: ["more", "most", "much", "very"] },
+            { act: 3, id: 'm-14', title: 'City Comparison', desc: 'Relate the game to real life.', tag: 'Comms Link', icon: 'fa-map', type: 'arena', prompt: "Compare two cities that you know or have visited.", director: "Use long adjectives with 'more' (e.g., more exciting, more expensive).", starters: [ "City X is more exciting than City Y.", "I think London is more expensive than...", "My city is more beautiful because..." ] },
+            { act: 3, id: 'm-15', title: 'Data Scan: Stakes', desc: 'Understand risk vocabulary.', tag: 'Lexicon Scan', icon: 'fa-chart-line', type: 'vocab', question: "When we say 'the stakes are high', we mean...", options: [ {text: "There are big risks or potential losses in a situation.", correct: true}, {text: "The meat is cooked well.", correct: false}, {text: "We are on top of a building.", correct: false} ] },
+
+            // ACT 4: Encounters ('Less' and Exceptions)
+            { act: 4, id: 'm-16', title: 'Decreasing Value', desc: 'Learn how to say the opposite of "more".', tag: 'System Override', icon: 'fa-arrow-down', type: 'grammar', question: "What is the opposite of 'more dangerous'?", options: [ {text: "less dangerous", correct: true}, {text: "not dangerouser", correct: false}, {text: "few dangerous", correct: false} ] },
+            { act: 4, id: 'm-17', title: 'Irregular Form: Bad', desc: 'Hack the irregular grammar file.', tag: 'System Override', icon: 'fa-bug', type: 'grammar', question: "What is the comparative form of 'bad'?", options: [ {text: "worse", correct: true}, {text: "badder", correct: false}, {text: "more bad", correct: false} ] },
+            { act: 4, id: 'm-18', title: 'Data Scan: Optimization', desc: 'Learn tech vocabulary.', tag: 'Lexicon Scan', icon: 'fa-wrench', type: 'vocab', question: "In this context, 'Optimization' means...", options: [ {text: "Making something as good or effective as possible.", correct: true}, {text: "Turning off the computer.", correct: false}, {text: "Breaking the system.", correct: false} ] },
+            { act: 4, id: 'm-19', title: 'Gamer Problems', desc: 'Make a difficult comparison.', tag: 'Comms Link', icon: 'fa-gamepad', type: 'arena', prompt: "What is WORSE: losing your save file, or having lagging internet?", director: "Use the word 'worse' to explain your choice.", starters: [ "I think losing a save file is worse because...", "Lagging internet is worse than...", "Nothing is worse than..." ] },
+            { act: 4, id: 'm-20', title: 'Ambush', desc: 'State the consequence.', tag: 'Lore Terminal', icon: 'fa-skull', type: 'dialogue', lines: [ {text: "They found our location.", active: false}, {text: "Things just got a lot ____.", active: true, target: "worse"} ], options: ["worse", "bad", "badder", "worst"] },
+
+            // ACT 5: Ultimate Version (Self-Optimization)
+            { act: 5, id: 'm-21', title: 'Personal Upgrade', desc: 'Apply to yourself.', tag: 'System Override', icon: 'fa-user-plus', type: 'grammar', question: "Complete: 'To be the ultimate version, I need to be ____ organized.'", options: [ {text: "more", correct: true}, {text: "most", correct: false}, {text: "-er", correct: false} ] },
+            { act: 5, id: 'm-22', title: 'Future Vision', desc: 'Predicting future improvements.', tag: 'System Override', icon: 'fa-eye', type: 'grammar', question: "Complete: 'Learning English makes my future ____.'", options: [ {text: "brighter", correct: true}, {text: "more bright", correct: false}, {text: "bright", correct: false} ] },
+            { act: 5, id: 'm-23', title: 'Priority Assessment', desc: 'Comparing values.', tag: 'System Override', icon: 'fa-scale-balanced', type: 'grammar', question: "Complete: 'Being confident is ____ important than being fast.'", options: [ {text: "more", correct: true}, {text: "much", correct: false}, {text: "lesser", correct: false} ] },
+            { act: 5, id: 'm-24', title: 'The Ultimate You', desc: 'Imagine your self-improvement.', tag: 'Comms Link', icon: 'fa-dumbbell', type: 'arena', prompt: "How do you want to be 'better' next year?", director: "Use comparatives to describe your goals.", starters: [ "Next year, I want to be stronger by...", "I plan to be more organized with my time.", "I want my English to be better than..." ] },
+            { act: 5, id: 'm-25', title: 'Mission Debrief', desc: 'Final reflection log.', tag: 'Comms Link', icon: 'fa-flag-checkered', type: 'arena', prompt: "Mission accomplished. Which part of Night City is more interesting to you?", director: "Compare elements of the game (Tech, Atmosphere, Characters).", starters: [ "I think the technology is more fascinating than...", "The atmosphere is more exciting to me.", "For me, the characters are better because..." ] }
+        ];
+
+        let currentModuleIndex = 0;
+        let isPlaying = false;
+        let progressInterval;
+        let selectedDialogueWord = null;
+        let currentDialogueLineIndex = 0;
+
+        function renderTabs() {
+            const tabsContainer = document.getElementById('tabs-container');
+            tabsContainer.innerHTML = categories.map(cat => `
+                <button onclick="selectCategory(${cat.id})" class="nav-item ${currentCategory === cat.id ? 'active' : ''} flex-shrink-0 px-6 py-3 font-bold text-xs transition-all duration-300 border border-cyber-surface-hover">
+                    <i class="fa-solid ${cat.icon} mr-2"></i> ${cat.name}
+                </button>
+            `).join('');
+        }
+
+        function selectCategory(id) {
+            currentCategory = id;
+            renderTabs();
+            renderMissions();
+        }
+
+        function renderMissions() {
+            const container = document.getElementById('missions-container');
+            
+            const filteredHtml = modules.map((mod, index) => {
+                if (mod.act !== currentCategory) return '';
+
+                const isCompleted = mod.completed;
+                const borderClass = isCompleted ? 'border-cyber-cyan' : 'border-cyber-surface-hover hover:border-cyber-yellow/50';
+                const iconBgClass = isCompleted ? 'bg-cyber-cyan text-black' : 'bg-cyber-bg text-cyber-yellow group-hover:bg-cyber-yellow group-hover:text-black';
+                const statusTag = isCompleted ? '<span class="text-cyber-cyan text-[10px] uppercase font-bold tracking-widest">[ CLEARED ]</span>' : '<span class="text-cyber-text text-[10px] uppercase font-bold tracking-widest">[ PENDING ]</span>';
+                
+                return `
+                <div class="quest-card bg-cyber-surface/60 backdrop-blur-sm border-l-4 ${borderClass} border-t border-r border-b border-cyber-surface-hover p-6 cursor-pointer transition-all duration-300 group flex flex-col h-full shadow-lg relative overflow-hidden" onclick="startMission(${index})">
+                    
+                    <!-- Tech grid overlay -->
+                    <div class="absolute inset-0 bg-[url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVQIW2NkYGD4z8DAwMgAI0AMDA4wBBoEFVAAAAAASUVORK5CYII=')] opacity-10 pointer-events-none"></div>
+
+                    <div class="flex justify-between items-start mb-4 relative z-10">
+                        <div class="w-12 h-12 quest-icon ${iconBgClass} flex items-center justify-center text-xl transition-all shadow-md border border-cyber-yellow/30">
+                            <i class="fa-solid ${mod.icon}"></i>
+                        </div>
+                        ${statusTag}
+                    </div>
+                    
+                    <h3 class="text-white font-bold text-xl mb-2 font-mono uppercase tracking-wide relative z-10">${mod.title}</h3>
+                    <p class="text-slate-400 text-sm mb-8 flex-grow leading-relaxed relative z-10">${mod.desc}</p>
+                    
+                    <div class="flex justify-between items-center mt-auto pt-4 border-t border-cyber-surface-hover relative z-10">
+                        <span class="text-[10px] font-bold text-cyber-yellow font-mono uppercase tracking-widest px-2 py-1 bg-cyber-yellow/10 border border-cyber-yellow/20">${mod.tag}</span>
+                        <div class="text-cyber-cyan opacity-0 group-hover:opacity-100 transition-opacity font-mono text-xs uppercase tracking-widest flex items-center">
+                            Launch <i class="fa-solid fa-arrow-right ml-2"></i>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+
+            container.innerHTML = filteredHtml;
+        }
+
+        function toggleGlobalPlay() {
+            const icon = document.getElementById('global-play-icon');
+            const progress = document.getElementById('player-progress');
+            const timeDisplay = document.getElementById('player-time-current');
+            
+            isPlaying = !isPlaying;
+            
+            if (isPlaying) {
+                icon.classList.remove('fa-play');
+                icon.classList.add('fa-pause');
+                
+                let width = parseFloat(progress.style.width) || 0;
+                let seconds = 0;
+                
+                progressInterval = setInterval(() => {
+                    width += 0.05;
+                    seconds += 0.15; 
+                    if (width > 100) width = 0;
+                    progress.style.width = width + '%';
+                    
+                    const m = Math.floor(seconds / 60);
+                    const s = Math.floor(seconds % 60).toString().padStart(2, '0');
+                    timeDisplay.innerText = `${m}:${s}`;
+                }, 100);
+            } else {
+                icon.classList.remove('fa-pause');
+                icon.classList.add('fa-play');
+                clearInterval(progressInterval);
+            }
+        }
+
+        function startCampaign() {
+            selectCategory(1);
+            startMission(0);
+            if(!isPlaying) toggleGlobalPlay();
+        }
+
+        function startMission(index) {
+            currentModuleIndex = index;
+            const module = modules[index];
+            
+            document.getElementById('ex-subtitle').innerText = module.tag;
+            document.getElementById('ex-title').innerText = module.title;
+            document.getElementById('ex-header-icon').className = `fa-solid ${module.icon} text-cyber-yellow text-2xl`;
+            
+            document.getElementById('mission-view').classList.add('active');
+            
+            renderQuestion();
+        }
+
+        function abortMission() {
+            document.getElementById('mission-view').classList.remove('active');
+            hideFeedback();
+        }
+
+        function nextMission() {
+            if(currentModuleIndex + 1 < modules.length) {
+                const nextIndex = currentModuleIndex + 1;
+                const nextAct = modules[nextIndex].act;
+                
+                if (currentCategory !== nextAct) {
+                    selectCategory(nextAct);
+                }
+                
+                startMission(nextIndex);
+            } else {
+                abortMission();
+            }
+        }
+
+        function renderQuestion() {
+            const module = modules[currentModuleIndex];
+            const content = document.getElementById('mission-content');
+            content.innerHTML = '';
+            hideFeedback();
+
+            if (module.type === 'dialogue') renderDialogueTerminal(module);
+            if (module.type === 'vocab' || module.type === 'grammar') renderSystemOverride(module);
+            if (module.type === 'arena') renderCommsLink(module);
+        }
+
+        // --- HUD TYPE: DIALOGUE TERMINAL ---
+        function renderDialogueTerminal(module) {
+            selectedDialogueWord = null;
+            currentDialogueLineIndex = module.lines.findIndex(l => l.active && !l.solved);
+            
+            if (currentDialogueLineIndex === -1) {
+                finishMission();
+                return;
+            }
+
+            const activeLine = module.lines[currentDialogueLineIndex];
+            const content = document.getElementById('mission-content');
+            
+            let linesHtml = module.lines.map((line, idx) => {
+                if (line.active) {
+                    const parts = line.text.split('____');
+                    if (line.solved) {
+                        return `<div class="dialogue-line dialogue-inactive my-4">> ${parts[0]} <span class="text-cyber-yellow drop-shadow-md">${line.target}</span> ${parts[1] || ''}</div>`;
+                    } else if (idx === currentDialogueLineIndex) {
+                        return `
+                            <div class="dialogue-line dialogue-active my-4 scale-105 origin-left border-l-4 border-cyber-yellow pl-4 bg-cyber-yellow/5">
+                                > ${parts[0]} <span id="dialogue-blank" class="dialogue-blank">...</span> ${parts[1] || ''}
+                            </div>
+                        `;
+                    } else {
+                        return `<div class="dialogue-line dialogue-inactive my-4 opacity-40">> ${parts[0]} ____ ${parts[1] || ''}</div>`;
+                    }
+                } else {
+                    return `<div class="dialogue-line dialogue-inactive my-4 opacity-40">> ${line.text}</div>`;
+                }
+            }).join('');
+
+            let optionsHtml = module.options.map(opt => `
+                <button onclick="selectDialogueOption('${opt}')" class="option-pill" id="opt-${opt}">
+                    [ ${opt} ]
+                </button>
+            `).join('');
+
+            content.innerHTML = `
+                <div class="w-full max-w-4xl mx-auto flex flex-col h-full animate-fade-in pt-6">
+                    <p class="text-cyber-yellow text-sm font-bold uppercase tracking-[0.2em] mb-8 font-mono"><i class="fa-solid fa-terminal mr-2"></i> Decrypt Data Log</p>
+                    <div class="flex-grow flex flex-col justify-center font-mono">
+                        ${linesHtml}
+                    </div>
+                    
+                    <div class="mt-auto pt-10 pb-4 flex flex-col items-center gap-8 border-t border-cyber-yellow/20">
+                        <div class="flex flex-wrap justify-center gap-4">
+                            ${optionsHtml}
+                        </div>
+                        <button id="btn-confirm-dialogue" onclick="confirmDialogue()" disabled class="btn-confirm-glow animate-pulse-yellow-glow mt-4">
+                            <i class="fa-solid fa-unlock-keyhole"></i> Initialize
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectDialogueOption(word) {
+            selectedDialogueWord = word;
+            const blank = document.getElementById('dialogue-blank');
+            blank.innerText = word;
+            blank.classList.add('filled');
+            
+            const module = modules[currentModuleIndex];
+            module.options.forEach(opt => {
+                const el = document.getElementById(`opt-${opt}`);
+                if(el) el.classList.remove('selected');
+            });
+            document.getElementById(`opt-${word}`).classList.add('selected');
+            
+            document.getElementById('btn-confirm-dialogue').disabled = false;
+        }
+
+        function confirmDialogue() {
+            const module = modules[currentModuleIndex];
+            const activeLine = module.lines[currentDialogueLineIndex];
+            
+            if (selectedDialogueWord === activeLine.target) {
+                document.getElementById('dialogue-blank').classList.add('bg-success-glow');
+                document.getElementById(`opt-${selectedDialogueWord}`).classList.add('bg-success-glow');
+                
+                showHUDFeedback("success", "Decryption Successful. Sequence accepted.", "advanceDialogue()");
+            } else {
+                showHUDFeedback("error", "Error: Sequence mismatched. Retry.");
+                setTimeout(hideFeedback, 3000); 
+            }
+        }
+
+        function advanceDialogue() {
+            hideFeedback();
+            const module = modules[currentModuleIndex];
+            const activeLine = module.lines[currentDialogueLineIndex];
+            activeLine.solved = true;
+            renderDialogueTerminal(module); 
+        }
+
+        // --- HUD TYPE: SYSTEM OVERRIDE (Quiz) ---
+        function renderSystemOverride(module) {
+            let optionsHtml = module.options.map((opt, i) => `
+                <div onclick="selectOverrideOption(${i})" class="bg-cyber-surface/80 border border-cyber-yellow/30 hover:border-cyber-cyan rounded-none p-6 cursor-pointer transition-all duration-300 group flex items-center justify-between shadow-lg" id="quiz-opt-${i}">
+                    <p class="text-white text-lg font-mono uppercase tracking-wide group-hover:text-cyber-cyan transition-colors">> ${opt.text}</p>
+                    <div class="w-6 h-6 border-2 border-cyber-text group-hover:border-cyber-cyan flex items-center justify-center transform rotate-45">
+                        <div class="w-3 h-3 bg-cyber-cyan opacity-0 transition-opacity" id="quiz-dot-${i}"></div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('mission-content').innerHTML = `
+                <div class="w-full max-w-3xl mx-auto mt-12 animate-fade-in flex flex-col h-full">
+                    <div class="text-center mb-12 border-b border-cyber-yellow/20 pb-8">
+                        <div class="w-20 h-20 bg-cyber-bg border border-cyber-yellow/50 flex items-center justify-center mx-auto mb-6 shadow-[0_0_20px_rgba(252,227,0,0.2)]">
+                            <i class="fa-solid ${module.icon} text-4xl text-cyber-yellow"></i>
+                        </div>
+                        <h3 class="text-2xl md:text-3xl font-bold text-white leading-tight font-mono">${module.question}</h3>
+                    </div>
+                    
+                    <div class="space-y-4 w-full" id="quiz-options-container">
+                        ${optionsHtml}
+                    </div>
+                </div>
+            `;
+        }
+
+        function selectOverrideOption(index) {
+            const module = modules[currentModuleIndex];
+            const option = module.options[index];
+            const container = document.getElementById('quiz-options-container');
+            
+            container.style.pointerEvents = 'none';
+            
+            const selectedEl = document.getElementById(`quiz-opt-${index}`);
+            const dot = document.getElementById(`quiz-dot-${index}`);
+            
+            dot.style.opacity = '1';
+
+            if (option.correct) {
+                selectedEl.classList.add('bg-success-glow'); 
+                showHUDFeedback("success", "Override Authorized. Data secured.", "finishMission()");
+            } else {
+                selectedEl.classList.add('bg-error-glow');
+                dot.classList.replace('bg-cyber-cyan', 'bg-white');
+                selectedEl.querySelector('.border-2').classList.replace('group-hover:border-cyber-cyan', 'border-white');
+                
+                showHUDFeedback("error", "Access Denied. Review mission parameters.");
+                
+                setTimeout(() => {
+                    hideFeedback();
+                    container.style.pointerEvents = 'auto';
+                    selectedEl.classList.remove('bg-error-glow');
+                    dot.classList.replace('bg-white', 'bg-cyber-cyan');
+                    dot.style.opacity = '0';
+                    selectedEl.querySelector('.border-2').classList.replace('border-white', 'group-hover:border-cyber-cyan');
+                }, 3000);
+            }
+        }
+
+        // --- HUD TYPE: COMMS LINK (Speaking Arena) ---
+        function renderCommsLink(module) {
+            let startersHtml = module.starters.map(s => `
+                <div class="bg-cyber-bg border-l-2 border-cyber-yellow p-4 shadow-[0_4px_15px_rgba(0,0,0,0.5)] hover:bg-cyber-surface transition-colors font-mono">
+                    <p class="text-cyber-yellow font-bold text-sm">> "${s}"</p>
+                </div>
+            `).join('');
+
+            document.getElementById('mission-content').innerHTML = `
+                <div class="w-full max-w-6xl mx-auto mt-4 animate-fade-in flex flex-col h-full">
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 flex-grow">
+                        <!-- Directives Side -->
+                        <div class="bg-cyber-surface/90 p-8 border border-cyber-yellow/30 relative flex flex-col justify-center shadow-xl clip-path-container">
+                            <div class="absolute top-0 left-0 bg-cyber-yellow text-black text-[10px] font-black px-4 py-1 uppercase tracking-widest">Comms Link Open</div>
+                            
+                            <div class="w-20 h-20 bg-cyber-bg border border-cyber-yellow/50 rounded-full flex items-center justify-center mb-8 mx-auto relative shadow-[0_0_20px_rgba(252,227,0,0.3)]">
+                                <i class="fa-solid fa-microphone-lines text-3xl text-cyber-yellow animate-pulse"></i>
+                            </div>
+
+                            <p class="text-white text-2xl md:text-3xl font-bold leading-tight text-center mb-8 font-mono">"${module.prompt}"</p>
+                            
+                            <div class="mt-auto p-5 bg-cyber-bg border border-cyber-cyan/50">
+                                <p class="text-[10px] text-cyber-cyan font-black uppercase tracking-widest mb-2"><i class="fa-solid fa-crosshairs mr-2"></i> Directive</p>
+                                <p class="text-sm text-slate-300 font-mono">${module.director}</p>
+                            </div>
+                        </div>
+
+                        <!-- Transmission Side -->
+                        <div class="flex flex-col justify-center gap-6 transition-all duration-500 bg-cyber-bg p-8 border border-cyber-surface-hover" id="podcast-student-side">
+                            <div class="flex items-center gap-3 mb-2 bg-cyber-surface w-max px-4 py-2 border border-cyber-surface-hover">
+                                <div class="w-3 h-3 bg-red-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(255,0,60,0.8)]"></div>
+                                <p class="text-xs text-slate-300 font-mono font-bold uppercase tracking-widest">Transmitting...</p>
+                            </div>
+                            
+                            <p class="text-slate-400 text-sm mb-2 font-mono">Utilize provided dialogue options to structure your transmission:</p>
+                            
+                            <div class="space-y-3 mb-6 flex-grow flex flex-col justify-center">
+                                ${startersHtml}
+                            </div>
+
+                            <button onclick="finishCommsLink()" class="btn-confirm-glow animate-pulse-yellow-glow w-full justify-center py-4 text-lg mt-auto">
+                                <i class="fa-solid fa-satellite-dish text-xl"></i> End Transmission
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function finishCommsLink() {
+            const studentSide = document.getElementById('podcast-student-side');
+            studentSide.classList.add('bg-success-glow');
+            studentSide.classList.remove('bg-cyber-bg', 'border-cyber-surface-hover');
+            
+            const btn = studentSide.querySelector('button');
+            btn.innerHTML = `<i class="fa-solid fa-check text-2xl"></i> Transmission Sent`;
+            btn.classList.remove('text-cyber-yellow', 'animate-pulse-yellow-glow', 'border-cyber-yellow');
+            btn.classList.add('bg-black', 'text-white', 'border-black');
+            
+            showHUDFeedback("success", "Transmission received. Excellent strategy, Mercenary.", "finishMission()");
+        }
+
+        // --- MISSION COMPLETE ---
+        function finishMission() {
+            hideFeedback();
+            const isLast = currentModuleIndex + 1 >= modules.length;
+            const btnText = isLast ? "Complete Campaign" : "Next Mission <i class='fa-solid fa-forward-step ml-2'></i>";
+            const btnAction = isLast ? "abortMission()" : "nextMission()";
+
+            document.getElementById('mission-content').innerHTML = `
+                <div class="text-center animate-fade-in flex flex-col items-center justify-center h-full">
+                    <div class="w-32 h-32 bg-transparent border-4 border-cyber-cyan flex items-center justify-center mb-8 shadow-[0_0_50px_rgba(0,240,255,0.3)] transform rotate-45">
+                        <i class="fa-solid fa-check text-6xl text-cyber-cyan transform -rotate-45"></i>
+                    </div>
+                    <h2 class="text-4xl md:text-5xl font-black text-white mb-4 tracking-[0.2em] uppercase font-mono">Mission Cleared</h2>
+                    <p class="text-lg text-cyber-yellow mb-12 max-w-md mx-auto font-mono">You've successfully mastered this Cyberpunk 2077 (A2) module.</p>
+                    <button onclick="${btnAction}" class="btn-confirm-glow shadow-xl px-12 py-5" style="border-color: var(--cyber-cyan); color: var(--cyber-cyan); box-shadow: 0 0 20px rgba(0,240,255,0.4);">
+                        ${btnText}
+                    </button>
+                </div>
+            `;
+            
+            modules[currentModuleIndex].completed = true;
+            renderMissions(); 
+        }
+
+        // --- HUD FEEDBACK SYSTEM ---
+        function showHUDFeedback(type, message, okAction = null) {
+            const bar = document.getElementById('feedback-bar');
+            
+            let bgClass = "bg-cyber-cyan text-black border-cyber-cyan";
+            let icon = "fa-check-circle";
+            let actionBtn = "";
+            
+            if (type === "error") { 
+                bgClass = "bg-cyber-red text-white border-cyber-red"; 
+                icon = "fa-triangle-exclamation"; 
+            }
+
+            if (okAction) {
+                actionBtn = `<button onclick="${okAction}" class="ml-auto bg-black text-white px-8 py-2 font-bold uppercase tracking-widest text-sm border border-white/20 hover:bg-white hover:text-black transition-colors font-mono">Execute <i class="fa-solid fa-terminal ml-2"></i></button>`;
+            }
+            
+            bar.className = `absolute bottom-10 left-1/2 transform -translate-x-1/2 w-[90%] max-w-4xl py-4 z-50 flex items-center justify-between px-8 transition-all duration-400 ease-out border-2 opacity-100 translate-y-0 ${bgClass} font-mono uppercase tracking-wide`;
+            
+            bar.innerHTML = `
+                <div class="flex items-center justify-start gap-5">
+                    <i class="fa-solid ${icon} text-2xl"></i>
+                    <h4 class="text-sm font-bold">${message}</h4>
+                </div>
+                ${actionBtn}
+            `;
+        }
+
+        function hideFeedback() {
+            const bar = document.getElementById('feedback-bar');
+            bar.classList.remove('opacity-100', 'translate-y-0');
+            bar.classList.add('opacity-0', 'translate-y-12', 'pointer-events-none');
+        }
+
+        window.onload = () => { 
+            // WOLFSTATION initialization
+            console.log("WOLFSTATION SYSTEM ONLINE.");
+            renderTabs();
+            renderMissions(); 
+        };
+    </script>
+</body>
+</html>
